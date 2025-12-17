@@ -1,0 +1,80 @@
+feature,reason
+cp_qty_median,Redundant with cp_avg_qty (corr: 0.904)
+cp_qty_mode,Redundant with cp_qty_median (corr: 0.984)
+cp_reorder_interval_median,Weak target correlation: 0.0076
+cp_reorder_interval_std,High missing rate: 99.3%
+cp_reorder_interval_mean,Weak target correlation: 0.0064
+qty_consistency_score,High missing rate: 96.3%
+reorder_cycle_position,High missing rate: 98.5%
+qty_lag_3w,High missing rate: 88.0%
+purchased_lag_3w,High missing rate: 88.0%
+spend_lag_3w,High missing rate: 88.0%
+qty_lag_4w,High missing rate: 95.7%
+purchased_lag_4w,High missing rate: 95.7%
+spend_lag_4w,High missing rate: 95.7%
+qty_momentum_2w,High missing rate: 88.0%
+discount_buyer_ratio,High missing rate: 100.0%
+discount_buyer_flag,High missing rate: 100.0%
+customer_avg_orders,Redundant with customer_total_orders (corr: 1.000)
+customer_purchase_frequency,Weak target correlation: 0.0019
+product_purchase_rate,Low variance: 0.000887
+product_std_price,Low variance: 0.000000
+product_popularity,Redundant with product_purchase_rate (corr: 0.998)
+regularity_ratio,Low variance: 0.003008
+is_overdue,Low variance: 0.000000
+is_regular_buyer,Redundant with regularity_ratio (corr: 0.923)
+bought_at_discount,Low variance: 0.000000
+price_change,Low variance: 0.000000
+price_change_pct,Low variance: 0.000000
+qty_elasticity,Low variance: 0.000000
+cat_purchase_rate,Redundant with cat_avg_qty (corr: 0.917)
+weeks_since_registration,Redundant with days_since_registration (corr: 1.000)
+customer_total_spend,Redundant with customer_avg_qty (corr: 0.957)
+customer_std_spend,Redundant with customer_avg_qty (corr: 0.950)
+customer_avg_spend,Redundant with customer_avg_qty (corr: 0.960)
+customer_avg_qty,Redundant with customer_total_qty (corr: 1.000)
+customer_std_qty,Redundant with customer_avg_qty (corr: 0.941)
+product_total_purchases,Redundant with product_purchase_rate (corr: 0.998)
+product_total_qty,Redundant with product_avg_qty (corr: 0.998)
+product_std_qty,Redundant with product_avg_qty (corr: 0.967)
+cp_purchase_rate,Redundant with purchase_rate_8w (corr: 0.908)
+cp_max_qty,Redundant with qty_rolling_max_8w (corr: 0.904)
+cp_avg_qty,Redundant with last_3_purchases_avg (corr: 0.941)
+qty_rolling_max_2w,Redundant with last_3_purchases_avg (corr: 0.955)
+qty_rolling_mean_4w,Redundant with last_3_purchases_avg (corr: 0.998)
+qty_rolling_max_4w,Redundant with last_3_purchases_avg (corr: 0.950)
+qty_rolling_mean_8w,Redundant with last_3_purchases_avg (corr: 0.998)
+cp_std_qty,Redundant with cp_qty_mode (corr: 0.934)
+qty_rolling_std_4w,Redundant with qty_rolling_max_8w (corr: 0.937)
+qty_rolling_std_8w,Redundant with qty_rolling_max_8w (corr: 0.941)
+cp_avg_spend,Redundant with spend_rolling_mean_8w (corr: 0.956)
+cp_days_since_last_purchase,Weak target correlation: 0.0093
+spend_lag_1w,Redundant with spend_rolling_mean_8w (corr: 0.908)
+qty_rolling_sum_2w,Redundant with cumulative_qty_last_2w (corr: 1.000)
+qty_rolling_max_8w,Redundant with last_3_purchases_avg (corr: 0.946)
+cumulative_qty_last_2w,Redundant with qty_rolling_mean_2w (corr: 0.943)
+last_3_purchases_avg,Redundant with cumulative_qty_last_2w (corr: 0.921)
+qty_rolling_std_2w,Redundant with qty_rolling_std_8w (corr: 0.900)
+qty_rolling_sum_4w,Redundant with cumulative_qty_last_4w (corr: 1.000)
+qty_rolling_sum_8w,Redundant with cumulative_qty_last_4w (corr: 0.995)
+cumulative_qty_last_4w,Redundant with cumulative_qty_last_2w (corr: 0.964)
+purchases_count_2w,Redundant with purchase_rate_8w (corr: 0.911)
+purchase_rate_4w,Redundant with purchase_rate_8w (corr: 0.999)
+purchase_rate_8w,Redundant with purchase_rate_2w (corr: 0.977)
+purchases_count_4w,Redundant with purchases_in_last_4w (corr: 1.000)
+purchases_count_8w,Redundant with cp_weeks_active_last_8w (corr: 1.000)
+purchases_in_last_4w,Redundant with purchases_count_2w (corr: 0.939)
+cp_weeks_active_last_8w,Redundant with purchases_in_last_4w (corr: 0.992)
+spend_rolling_mean_4w,Redundant with spend_rolling_mean_2w (corr: 0.992)
+spend_rolling_mean_8w,Redundant with spend_rolling_mean_4w (corr: 1.000)
+cat_avg_spend,Redundant with cat_purchase_rate (corr: 0.994)
+grade_avg_price,Redundant with grade_avg_qty (corr: 0.939)
+month_sin,Weak target correlation: 0.0086
+month_cos,Weak target correlation: 0.0067
+customer_unique_products,Weak target correlation: 0.0033
+customer_total_records,Weak target correlation: 0.0034
+product_unique_customers,Weak target correlation: 0.0081
+cp_num_records,Weak target correlation: 0.0071
+cp_days_since_first_purchase,Weak target correlation: 0.0065
+cp_weeks_since_last_purchase,Weak target correlation: 0.0093
+price_vs_product_avg,Weak target correlation: 0.0090

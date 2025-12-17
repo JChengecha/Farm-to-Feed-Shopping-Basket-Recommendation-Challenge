@@ -1,0 +1,14 @@
+feature,variance
+product_std_price,0.0
+is_overdue,0.0
+price_change,0.0
+bought_at_discount,0.0
+qty_elasticity,0.0
+price_change_pct,0.0
+cat_purchase_rate,6.38300135323114e-05
+product_purchase_rate,0.0008866615699469033
+is_regular_buyer,0.002722574325743258
+regularity_ratio,0.0030076396432400306
+product_popularity,0.0052377721693772075
+customer_purchase_frequency,0.005569287570885911
+customer_avg_orders,0.00849627283151435

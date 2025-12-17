@@ -7,6 +7,8 @@ Implements:
 3. Outlier clipping at 99th percentile
 4. Regularized XGBoost to prevent overfitting
 5. Enhanced reorder intelligence features
+6. Performance tracking for comparison
+7. Reproducible random seeds
 """
 
 import pandas as pd
@@ -20,21 +22,34 @@ from datetime import datetime
 # Add parent directory to path
 sys.path.append(str(Path(__file__).parent))
 from feature_engineering import FeatureEngineer
+from performance_tracker import PerformanceTracker
+from config import (
+    set_random_seeds, RANDOM_SEED,
+    PARAMS_PURCHASE, PARAMS_QUANTITY,
+    CLIP_THRESHOLD, VAL_WEEKS
+)
+
+# Set random seeds for reproducibility
+set_random_seeds(RANDOM_SEED)
 
 
 class EnhancedQuantityPredictor:
     """Two-stage predictor with outlier handling and regularization."""
     
-    def __init__(self, clip_threshold=160):
+    def __init__(self, clip_threshold=CLIP_THRESHOLD, params_purchase=None, params_quantity=None):
         """
         Initialize predictor.
         
         Args:
             clip_threshold: Maximum quantity value (99th percentile = 160)
+            params_purchase: Hyperparameters for purchase model (default: from config)
+            params_quantity: Hyperparameters for quantity model (default: from config)
         """
         self.clip_threshold = clip_threshold
         self.model_purchase = None
         self.model_quantity = None
+        self.params_purchase = params_purchase or PARAMS_PURCHASE
+        self.params_quantity = params_quantity or PARAMS_QUANTITY
         
     def fit(self, X_train, y_purchase, y_quantity, X_val=None, y_val_purchase=None, y_val_quantity=None):
         """
@@ -50,22 +65,8 @@ class EnhancedQuantityPredictor:
         print("STAGE 1: Training Purchase Probability Model")
         print("="*80)
         
-        # Stage 1: Binary classification
-        params_purchase = {
-            'objective': 'binary:logistic',
-            'eval_metric': 'logloss',
-            'max_depth': 6,
-            'learning_rate': 0.05,
-            'n_estimators': 500,
-            'subsample': 0.8,
-            'colsample_bytree': 0.8,
-            'min_child_weight': 10,
-            'gamma': 0.5,
-            'random_state': 42,
-            'n_jobs': -1
-        }
-        
-        self.model_purchase = xgb.XGBClassifier(**params_purchase)
+        # Stage 1: Binary classification (use params from config)
+        self.model_purchase = xgb.XGBClassifier(**self.params_purchase)
         
         eval_set = [(X_val, y_val_purchase)] if X_val is not None else None
         self.model_purchase.fit(
@@ -118,24 +119,8 @@ class EnhancedQuantityPredictor:
         else:
             eval_set_qty = None
         
-        # CRITICAL: Regularized parameters
-        params_quantity = {
-            'objective': 'reg:squarederror',
-            'eval_metric': 'mae',
-            'max_depth': 4,              # Lower depth (was 6)
-            'learning_rate': 0.05,
-            'n_estimators': 500,
-            'subsample': 0.8,
-            'colsample_bytree': 0.8,
-            'min_child_weight': 20,      # Higher (was 5)
-            'gamma': 1,                  # Regularization (was 0)
-            'reg_alpha': 0.1,            # L1 regularization
-            'reg_lambda': 1.0,           # L2 regularization
-            'random_state': 42,
-            'n_jobs': -1
-        }
-        
-        self.model_quantity = xgb.XGBRegressor(**params_quantity)
+        # CRITICAL: Regularized parameters (use params from config)
+        self.model_quantity = xgb.XGBRegressor(**self.params_quantity)
         
         self.model_quantity.fit(
             X_train_qty, y_train_qty_log,
@@ -208,10 +193,17 @@ class EnhancedQuantityPredictor:
 
 
 def main():
-    """Main training pipeline."""
+    """Main training pipeline with performance tracking."""
     print("="*80)
     print("ENHANCED QUANTITY PREDICTION - TRAINING PIPELINE")
     print("="*80)
+    
+    # Initialize performance tracker
+    tracker = PerformanceTracker()
+    tracker.start_run(
+        model_name="Two-Stage Enhanced (Reorder Intelligence + Log + Regularization)",
+        notes="117 new features: reorder cycles, depletion logic, qty consistency, elasticity. Log transform + clipping + regularization."
+    )
     
     # Load data
     print("\n1. Loading data...")
@@ -234,7 +226,7 @@ def main():
     print("\n3. Creating train/validation split...")
     train_features['week_start'] = pd.to_datetime(train_features['week_start'])
     max_week = train_features['week_start'].max()
-    val_cutoff = max_week - pd.Timedelta(weeks=2)
+    val_cutoff = max_week - pd.Timedelta(weeks=VAL_WEEKS)
     
     train_data = train_features[train_features['week_start'] < val_cutoff].copy()
     val_data = train_features[train_features['week_start'] >= val_cutoff].copy()
@@ -256,19 +248,62 @@ def main():
     print(f"   Purchase rate (train): {y_train_purchase.mean()*100:.2f}%")
     print(f"   Purchase rate (val): {y_val_purchase.mean()*100:.2f}%")
     
+    # Log data info to tracker
+    tracker.log_data_info(
+        train_samples=len(train_data),
+        val_samples=len(val_data),
+        feature_count=len(feature_cols)
+    )
+    
     # Train model
     print("\n4. Training enhanced model...")
-    predictor = EnhancedQuantityPredictor(clip_threshold=160)
+    predictor = EnhancedQuantityPredictor(clip_threshold=CLIP_THRESHOLD)
     predictor.fit(
         X_train, y_train_purchase, y_train_quantity,
         X_val, y_val_purchase, y_val_quantity
     )
     
+    # Log hyperparameters
+    tracker.log_hyperparameters({
+        'purchase_model': predictor.params_purchase,
+        'quantity_model': predictor.params_quantity,
+        'clip_threshold': predictor.clip_threshold
+    })
+    
     # Evaluate on validation set
     print("\n5. Evaluating on validation set...")
     val_predictions = predictor.predict(X_val)
+    train_predictions = predictor.predict(X_train)
+    
     val_mae = mean_absolute_error(y_val_quantity, val_predictions)
+    train_mae = mean_absolute_error(y_train_quantity, train_predictions)
+    
+    print(f"   Training MAE (1-week): {train_mae:.4f}")
     print(f"   Validation MAE (1-week): {val_mae:.4f}")
+    
+    # Log metrics to tracker
+    tracker.log_metrics('1w', 'mae', train_value=train_mae, val_value=val_mae)
+    
+    # Log purchase model metrics
+    train_prob = predictor.model_purchase.predict_proba(X_train)[:, 1]
+    val_prob = predictor.model_purchase.predict_proba(X_val)[:, 1]
+    train_logloss = log_loss(y_train_purchase, train_prob)
+    val_logloss = log_loss(y_val_purchase, val_prob)
+    tracker.log_metrics('purchase', 'logloss', train_value=train_logloss, val_value=val_logloss)
+    
+    # Log quantity model metrics (on purchases only)
+    mask_train = y_train_quantity > 0
+    mask_val = y_val_quantity > 0
+    if mask_train.sum() > 0 and mask_val.sum() > 0:
+        train_qty_mae = mean_absolute_error(
+            y_train_quantity[mask_train],
+            train_predictions[mask_train]
+        )
+        val_qty_mae = mean_absolute_error(
+            y_val_quantity[mask_val],
+            val_predictions[mask_val]
+        )
+        tracker.log_metrics('quantity', 'mae', train_value=train_qty_mae, val_value=val_qty_mae)
     
     # Analyze by segments
     print("\n6. Analyzing by customer segments...")
@@ -295,19 +330,51 @@ def main():
     for idx, row in imp_quantity.iterrows():
         print(f"      {row['feature']:40s} {row['importance_quantity']:.4f}")
     
+    # Log top features to tracker
+    top_features = imp_quantity['feature'].head(20).tolist()
+    tracker.log_features(top_features)
+    
     # Save model (optional)
     print("\n8. Saving model...")
     timestamp = datetime.now().strftime('%Y%m%d_%H%M%S')
+    # Uncomment to save models
+    # import os
+    # os.makedirs('models', exist_ok=True)
     # predictor.model_purchase.save_model(f'models/purchase_model_{timestamp}.json')
     # predictor.model_quantity.save_model(f'models/quantity_model_{timestamp}.json')
     print("   Model training complete!")
     
+    # End performance tracking
+    tracker.end_run()
+    
+    # Show comparison with previous runs
+    print("\n9. Performance Comparison:")
+    comparison = tracker.compare_runs(metric='mae_1w_val', top_n=10)
+    if comparison is not None:
+        print(comparison.to_string(index=False))
+    
+    # Show improvement
+    improvements = tracker.get_improvement()
+    if improvements:
+        print("\n10. Improvement vs Baseline:")
+        for metric, stats in improvements.items():
+            print(f"\n   {metric}:")
+            print(f"      Baseline: {stats['baseline']:.4f}")
+            print(f"      Current:  {stats['current']:.4f}")
+            print(f"      Change:   {stats['improvement_abs']:.4f} ({stats['improvement_pct']:.1f}%)")
+            
+            if stats['improvement_pct'] < 0:
+                print(f"      Status:   ✅ IMPROVED by {abs(stats['improvement_pct']):.1f}%")
+            else:
+                print(f"      Status:   ⚠️ WORSE by {stats['improvement_pct']:.1f}%")
+    
     print("\n" + "="*80)
     print("TRAINING COMPLETE - Ready for test predictions!")
+    print(f"Performance logged to: {tracker.log_file}")
     print("="*80)
     
-    return predictor, fe, feature_cols
+    return predictor, fe, feature_cols, tracker
 
 
 if __name__ == "__main__":
-    predictor, fe, feature_cols = main()
+    predictor, fe, feature_cols, tracker = main()
